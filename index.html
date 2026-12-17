@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0e10">
+<title>PI Timer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16191c;--panel:#1f2327;--line:#30363b;--ink:#eef1f3;--mute:#98a2ab;--red:#e8251a;--redbg:#3a1513;--amb:#f2b13a;--ambbg:#33270f;--blk:#0c0e10;--steel:#d5dbe0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button.pri{background:var(--steel);color:var(--blk);border-color:var(--steel)}button.red{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select{min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--blk);width:100%}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* top readout */
+.top{background:var(--blk);padding:calc(14px + env(safe-area-inset-top)) 0 16px;border-bottom:1px solid var(--line)}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px}
+.read{border-radius:12px;padding:14px 16px;border:1px solid var(--line);display:grid;align-content:space-between}
+.read.alarm{background:var(--red);border-color:var(--red)}
+.read .big{font:700 clamp(52px,14vw,88px)/.95 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.read small{font-size:14px;opacity:.9}
+.strips{display:grid;gap:6px}
+.strip{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.strip span{color:var(--mute);font-size:13px}.strip b{font:600 18px "Inter Tight",sans-serif;text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.brand{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand h1{font-size:26px}
+#syncMsg{font-size:13px;color:var(--mute)}
+
+/* tabs */
+.tabs{position:fixed;inset-inline:0;bottom:0;background:var(--blk);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{border:0;border-radius:0;background:none;min-height:60px;color:var(--mute);font-weight:600}
+.tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--red)}
+section[hidden]{display:none}
+
+/* lists */
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;padding:14px 0 4px}
+.bar label{flex:1 1 160px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;font-weight:500}.seg button[aria-pressed=true]{background:var(--steel);color:var(--blk)}
+.group{margin:18px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.group h2{font-size:20px}.group small{color:var(--mute);font:500 14px Inter,sans-serif;margin-inline-start:6px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.card.stop{background:var(--redbg);border-color:var(--red)}.card.warn{background:var(--ambbg);border-color:var(--amb)}
+.hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pl{font-weight:600;font-size:17px;overflow-wrap:anywhere}.ch{font-size:13px;color:var(--mute)}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.line{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding-top:6px}
+.line span{font-size:13px;color:var(--mute)}
+.cd{font:600 22px/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;text-align:end}
+.cd.stop{color:var(--red)}.cd.warn{color:var(--amb)}
+.meta{font-size:12px;color:var(--mute)}
+.meta.old{color:var(--amb)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}.acts button{min-height:40px;font-size:14px;padding:0 12px;font-weight:500}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:24px;text-align:center;color:var(--mute);margin-top:16px}
+.empty h2{color:var(--ink);font-size:22px;margin-bottom:6px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;display:grid;gap:10px}
+.panel h2{font-size:20px}.panel p{margin:0;color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 160px}.row>button{flex:0 0 auto}
+code{background:var(--blk);padding:2px 6px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.chars{display:grid;gap:6px}
+.chars div{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 12px}
+.chars .err{color:var(--red);font-size:13px}
+.toast{position:fixed;inset-inline:0;bottom:calc(72px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:6px;padding:0 12px;pointer-events:none;z-index:9}
+.toast div{pointer-events:auto;background:var(--steel);color:var(--blk);border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;max-width:560px;box-shadow:0 6px 24px #0008;font-size:14px}
+.toast div.al{background:var(--red);color:#fff}
+.toast button{min-height:34px;background:transparent;color:inherit;border-color:currentColor;font-size:13px;padding:0 10px}
+@media(max-width:560px){.top .wrap{grid-template-columns:minmax(0,1fr)}.strips{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1>PI Timer</h1><div style="display:flex;gap:8px;align-items:center"><span id="syncMsg"></span><button id="syncBtn" class="pri" type="button">Sync</button></div></div>
+    <div class="read" id="readout"><small>Stopped now</small><div class="big" id="stoppedN">0</div><small id="readSub">Add a character in Setup.</small></div>
+    <div class="strips">
+      <div class="strip"><span>Next stop</span><b id="nextName">—</b></div>
+      <div class="strip"><span>In</span><b id="nextIn">—</b></div>
+      <div class="strip"><span>Stopping soon</span><b id="warnN">0</b></div>
+      <div class="strip"><span>Planets</span><b id="planetN">0</b></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="tab-planets">
+    <div class="bar">
+      <label>Search<input id="q" placeholder="Character, planet, system"></label>
+      <div><div style="font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px">Group by</div>
+      <div class="seg"><button type="button" data-g="status" aria-pressed="true">Status</button><button type="button" data-g="char" aria-pressed="false">Character</button></div></div>
+      <label style="flex:0 1 150px">Show<select id="showF"><option value="">All planets</option><option value="fac">With factories</option><option value="ext">With extractors</option></select></label>
+    </div>
+    <div id="board"></div>
+  </section>
+
+  <section id="tab-timers" hidden>
+    <div class="panel">
+      <h2>Your own timers</h2>
+      <p>For anything ESI can’t see — a hauling run, a reaction, a skill. Type the time like <b>2d 23h</b>, <b>4h30m</b> or <b>1:45:00</b>.</p>
+      <form id="mForm" class="row" autocomplete="off">
+        <label>Name<input id="mName" placeholder="Haul P4 to Jita" required></label>
+        <label>Runs for<input id="mDur" placeholder="4h 30m" required></label>
+        <button class="pri" type="submit">Start</button>
+      </form>
+    </div>
+    <div id="mBoard" class="list" style="margin-top:14px"></div>
+  </section>
+
+  <section id="tab-setup" hidden>
+    <div class="panel">
+      <h2>1. Your EVE application</h2>
+      <p>Create an application at <a href="https://developers.eveonline.com/applications" style="color:var(--ink)">developers.eveonline.com/applications</a> with the scope <code>esi-planets.manage_planets.v1</code> and this exact callback URL:</p>
+      <div class="row"><code id="cbUrl" style="flex:1 1 220px;padding:10px"></code><button type="button" id="cbCopy">Copy</button></div>
+      <label>Client ID from that application<input id="clientId" placeholder="e.g. 3f8a…" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="panel">
+      <h2>2. Characters</h2>
+      <p>Add each character once. You’ll log in through EVE’s own page; this app only asks to read planets.</p>
+      <div class="chars" id="charList"></div>
+      <div class="row"><button class="pri" type="button" id="addChar">Add character</button></div>
+    </div>
+    <div class="panel">
+      <h2>3. Alerts</h2>
+      <p>While the app is open it beeps and shows a notification when something stops. To be warned when the app is closed, add the stop times to your phone’s calendar — re-add them after you reset extractors.</p>
+      <label style="max-width:260px">Warn me before a stop<select id="warnSel"><option value="0">Only at the stop</option><option value="15">15 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="360">6 hours</option></select></label>
+      <div class="row"><button type="button" id="alertBtn">Turn on alerts</button><button type="button" id="icsBtn">Add stops to calendar</button></div>
+    </div>
+    <div class="panel">
+      <h2>How the times are worked out</h2>
+      <p><b>Extractors</b> — the exact expiry time EVE stores for each extractor program.</p>
+      <p><b>Factories</b> — an estimate: what’s in storage and the launchpad, how fast your factories use it, and any extractors still feeding it. EVE only refreshes storage when you open the colony in game, so the card shows how old that snapshot is.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button type="button" role="tab" data-tab="planets" aria-selected="true">Planets</button>
+  <button type="button" role="tab" data-tab="timers" aria-selected="false">Timers</button>
+  <button type="button" role="tab" data-tab="setup" aria-selected="false">Setup</button>
+</nav>
+<div class="toast" id="toasts" aria-live="polite"></div>
+<script src="pi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "PI Timer",
+  "short_name": "PI Timer",
+  "description": "Planetary industry timers from EVE ESI: extractor stops and factory run-out.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#16191c",
+  "theme_color": "#0c0e10",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
